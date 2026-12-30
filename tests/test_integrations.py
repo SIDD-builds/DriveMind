@@ -152,3 +152,15 @@ def test_live_rag(tmp_path):
         ).json()
         assert "14" in result["answer"] and "Refunds.pdf" in result["sources"], result
         assert c.post("/sync-drive").json()["skipped"] == job["added"]
+
+
+def test_short_verdict_keeps_policy_exception():
+    mock = MagicMock()
+    mock.post.return_value.json.return_value = {
+        "message": {"content": json.dumps({"answer": "No", "citations": [1]})}
+    }
+    text = "Two days are allowed. Longer requests need written approval."
+    answer, refs = Ollama(Settings(), mock).answer(
+        "Can I request more than two days?", [{"file_name": "Leave.txt", "text": text}]
+    )
+    assert answer == text and refs[0]["text"] == text
