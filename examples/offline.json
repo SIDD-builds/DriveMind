@@ -1,0 +1,86 @@
+{
+  "mode": "demo",
+  "indexed": 3,
+  "unchanged_on_resync": 3,
+  "examples": [
+    {
+      "query": "What is our refund policy?",
+      "response": {
+        "answer": "NORTHWIND GOODS / CUSTOMER SUPPORT\nRefund policy\nEligibility\nCustomers may request a refund within 14 calendar days of delivery. The\nitem must be unused, undamaged and in its original packaging.\nExclusions\nPersonalized items and gift cards are final sale. They cannot be returned for\na refund.\nHow to apply\nEmail your order ID and proof of purchase to support@example.com. The\nsupport team will review your request.\nFictional policy for product testing 1 of 1",
+        "sources": [
+          "Refunds.pdf"
+        ],
+        "citations": [
+          {
+            "doc_id": "Refunds.pdf",
+            "file_name": "Refunds.pdf",
+            "source": "sample",
+            "chunk_id": 3,
+            "position": 0,
+            "page": 1,
+            "score": 0.2041,
+            "text": "NORTHWIND GOODS / CUSTOMER SUPPORT\nRefund policy\nEligibility\nCustomers may request a refund within 14 calendar days of delivery. The\nitem must be unused, undamaged and in its original packaging.\nExclusions\nPersonalized items and gift cards are final sale. They cannot be returned for\na refund.\nHow to apply\nEmail your order ID and proof of purchase to support@example.com. The\nsupport team will review your request.\nFictional policy for product testing 1 of 1"
+          }
+        ],
+        "cached": false,
+        "mode": "demo"
+      }
+    },
+    {
+      "query": "How long do approved refunds take?",
+      "response": {
+        "answer": "Refund processing\n\nThe payments team issues approved refunds to the original payment method within 5 to 7 business days. If the credit has not appeared after 7 business days, contact the payments team with the order ID.",
+        "sources": [
+          "Payments.txt"
+        ],
+        "citations": [
+          {
+            "doc_id": "Payments.txt",
+            "file_name": "Payments.txt",
+            "source": "sample",
+            "chunk_id": 2,
+            "position": 0,
+            "page": null,
+            "score": 0.2085,
+            "text": "Refund processing\n\nThe payments team issues approved refunds to the original payment method within 5 to 7 business days. If the credit has not appeared after 7 business days, contact the payments team with the order ID."
+          }
+        ],
+        "cached": false,
+        "mode": "demo"
+      }
+    },
+    {
+      "query": "Can I take 3 days of casual leave during probation?",
+      "response": {
+        "answer": "Casual leave during probation\n\nEmployees on probation may take up to 2 consecutive days of casual leave. A longer absence requires written approval from the reporting manager before the leave begins.",
+        "sources": [
+          "Leave.txt"
+        ],
+        "citations": [
+          {
+            "doc_id": "Leave.txt",
+            "file_name": "Leave.txt",
+            "source": "sample",
+            "chunk_id": 1,
+            "position": 0,
+            "page": null,
+            "score": 0.4949,
+            "text": "Casual leave during probation\n\nEmployees on probation may take up to 2 consecutive days of casual leave. A longer absence requires written approval from the reporting manager before the leave begins."
+          }
+        ],
+        "cached": false,
+        "mode": "demo"
+      }
+    },
+    {
+      "query": "What is the CEO salary?",
+      "response": {
+        "answer": "I couldn't find enough information in the indexed documents to answer that.",
+        "sources": [],
+        "citations": [],
+        "cached": false,
+        "mode": "demo"
+      }
+    }
+  ]
+}

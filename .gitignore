@@ -1,0 +1,17 @@
+.env*
+!.env.example
+*.json
+*.pem
+*.key
+*.sqlite*
+*.db*
+*.faiss
+data/
+.venv*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.coverage
+!examples/offline.json

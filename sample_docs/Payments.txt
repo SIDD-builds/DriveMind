@@ -1,0 +1,3 @@
+Refund processing
+
+The payments team issues approved refunds to the original payment method within 5 to 7 business days. If the credit has not appeared after 7 business days, contact the payments team with the order ID.

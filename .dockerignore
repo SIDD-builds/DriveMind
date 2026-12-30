@@ -1,0 +1,12 @@
+*
+!requirements.txt
+!requirements-demo.txt
+!app/
+!app/**
+!sample_docs/
+!sample_docs/**
+**/__pycache__/
+**/*.pyc
+**/*.json
+**/*.pem
+**/*.key

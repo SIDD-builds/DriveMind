@@ -1,0 +1,21 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MODE: drive
+      DRIVE_FOLDER_ID: ${DRIVE_FOLDER_ID:?Set DRIVE_FOLDER_ID in .env}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/drive.json
+      OLLAMA_URL: http://host.docker.internal:11434
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      MIN_SIMILARITY: ${MIN_SIMILARITY:-0.45}
+    volumes:
+      - knowledge:/srv/data
+      - type: bind
+        source: ${GOOGLE_APPLICATION_CREDENTIALS:?Set an absolute JSON path in .env}
+        target: /run/secrets/drive.json
+        read_only: true
+volumes:
+  knowledge:

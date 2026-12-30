@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DriveMind · Document search</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 10 16 3l13 7-13 7z" fill="#375ae8"/><path d="m3 16 13 7 13-7M3 22l13 7 13-7" stroke="#375ae8" stroke-width="3" stroke-linejoin="round"/></svg>DriveMind</div>
+  <div class="tools"><span id="mode">Connecting…</span><a href="/docs" target="_blank" rel="noopener">API docs ↗</a></div>
+</header>
+<div class="layout">
+<aside>
+  <div class="row"><h2>Documents</h2><span id="count"></span></div>
+  <button class="sync" id="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg><span id="syncText">Sync documents</span></button>
+  <div id="progress" role="status"></div>
+  <nav id="files" aria-label="Filter documents"></nav>
+  <div id="meta"></div>
+</aside>
+<main>
+<section>
+  <div class="eyebrow">KNOWLEDGE SEARCH</div>
+  <h1>Ask your documents</h1>
+  <p id="intro">Find answers and inspect the passages behind them.</p>
+  <form id="form">
+    <textarea id="q" maxlength="1500" required rows="3" placeholder="What is our refund policy?" aria-label="Your question"></textarea>
+    <div class="row"><span id="scope">All documents</span><button id="ask">Ask <span aria-hidden="true">↑</span></button></div>
+  </form>
+  <div id="examples"><button>What is our refund policy?</button><button>How long do approved refunds take?</button><button>Can I take 3 days of casual leave during probation?</button></div>
+  <div role="status" id="message"></div>
+  <article id="result" hidden>
+    <div class="row"><h2 id="label">Answer</h2><small id="cache"></small></div>
+    <div id="answer"></div>
+    <div id="citations"></div>
+  </article>
+</section>
+</main>
+</div>
+</body></html>

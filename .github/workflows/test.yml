@@ -1,0 +1,19 @@
+name: Test DriveMind
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -c "import faiss, google.auth"
+      - run: ruff check app tests
+      - run: python -m pytest -q -m "not live"
+      - run: node --check app/static/app.js
