@@ -12,9 +12,12 @@ ollama pull llama3.2:3b
 cp -n .env.example .env
 ```
 
-1. Enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) and create a [service account](https://console.cloud.google.com/iam-admin/serviceaccounts). Save its JSON key outside the repo.
-2. Share the Drive folder with the service account's email as **Viewer**.
-3. Copy the ID after `/folders/` in the folder URL and set these values in `.env`.
+Enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com). Choose one sign-in method and keep the JSON outside the repo.
+
+- **OAuth** — Configure [Google Auth Platform](https://console.cloud.google.com/auth/overview), then create a **Desktop app** client and download its JSON. Sign in on first launch. Google grants read access to all Drive files. DriveMind syncs only the configured folder and stores the token in `.config/drivemind` under your home directory.
+- **Service account** — If your organization allows keys, share the folder with the [service account](https://console.cloud.google.com/iam-admin/serviceaccounts) as **Viewer** and download its JSON key.
+
+On macOS, run `bash start-mac.command` and follow the prompts. For manual setup, set the folder ID (after `/folders/`) and JSON path in `.env`.
 
 ```dotenv
 DRIVE_FOLDER_ID=your_folder_id

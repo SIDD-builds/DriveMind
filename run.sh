@@ -23,7 +23,7 @@ import faiss
 cfg=Settings.env()
 if cfg.mode=="drive":
     try:
-        authorize(cfg).close()
+        authorize(cfg,interactive=True).close()
     except AppError as e:
         raise SystemExit(f"{e} See README.md for Drive setup.")
 health=Ollama(cfg).health()

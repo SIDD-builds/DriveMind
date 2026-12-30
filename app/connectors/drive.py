@@ -1,5 +1,6 @@
 """Read one folder tree. Build a complete inventory before reconciling deletions."""
 
+import json
 from collections import deque
 from dataclasses import dataclass
 from hashlib import sha256
@@ -10,6 +11,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from app.config import AppError
+from app.connectors.oauth import SCOPE, credential_type, desktop_credentials
 
 PDF = "application/pdf"
 DOC = "application/vnd.google-apps.document"
@@ -29,17 +31,18 @@ class File:
     source: str = "gdrive"
 
 
-def authorize(settings):
+def authorize(settings, *, interactive=False):
     if not settings.key or not settings.folder:
         raise AppError("Set DRIVE_FOLDER_ID and GOOGLE_APPLICATION_CREDENTIALS in .env.")
     try:
         from google.auth.transport.requests import AuthorizedSession
         from google.oauth2.service_account import Credentials
 
-        creds = Credentials.from_service_account_file(
-            str(Path(settings.key).expanduser()),
-            scopes=["https://www.googleapis.com/auth/drive.readonly"],
-        )
+        info = json.loads(Path(settings.key).expanduser().read_text())
+        if credential_type(info) == "desktop":
+            creds = desktop_credentials(info, interactive=interactive)
+        else:
+            creds = Credentials.from_service_account_info(info, scopes=[SCOPE])
         session = AuthorizedSession(creds)
         retry = Retry(
             total=3,
@@ -51,9 +54,16 @@ def authorize(settings):
         return session
     except ImportError as exc:
         raise AppError("Install requirements.txt for Google Drive support.") from exc
+    except AppError:
+        raise
     except (ValueError, OSError, KeyError) as exc:
         raise AppError(
-            "Could not load service-account JSON. Check the credentials path and key."
+            "Check the Google Desktop app or service-account JSON and its local file path."
+        ) from exc
+
+    except Exception as exc:
+        raise AppError(
+            "Google sign-in failed. Check OAuth access and retry from Terminal."
         ) from exc
 
 
@@ -90,7 +100,7 @@ class Drive:
         except Exception as exc:
             # Google authentication errors may include a token or service account email.
             raise AppError(
-                "Google authorization failed. Check the service account and system clock.", 502
+                "Google authorization failed. Check Google access and the system clock.", 502
             ) from exc
 
     def list(self):
