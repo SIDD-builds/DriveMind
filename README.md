@@ -1,72 +1,68 @@
 # DriveMind
 
-A FastAPI app for asking questions about PDFs, Google Docs and text files in a Google Drive folder. Each answer links back to the passages it used.
+Ask questions about PDFs, Google Docs and text files in a Google Drive folder. Each answer links to the passages it used. Embeddings, generation and storage run locally.
 
 ## Setup
 
-Requires Python 3.11 and [Ollama](https://ollama.com/download). If Ollama isn't running, start `ollama serve` in a separate terminal.
+Install Python 3.11 and [Ollama](https://ollama.com/download). Enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), create a **Desktop app** OAuth client and download its JSON outside the repository.
 
 ```sh
 ollama pull nomic-embed-text
 ollama pull llama3.2:3b
-cp -n .env.example .env
+bash start-mac.command
 ```
 
-Enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com). Choose one sign-in method and keep the JSON outside the repo.
+On macOS, follow the prompts for the JSON and folder link. Sign in, open [DriveMind](http://127.0.0.1:8000) and click **Sync Google Drive**. Google requests read access to all Drive files. The connector only scans the selected folder tree.
 
-- **OAuth** — Configure [Google Auth Platform](https://console.cloud.google.com/auth/overview), then create a **Desktop app** client and download its JSON. Sign in on first launch. Google grants read access to all Drive files. DriveMind syncs only the configured folder and stores the token in `.config/drivemind` under your home directory.
-- **Service account** — If your organization allows keys, share the folder with the [service account](https://console.cloud.google.com/iam-admin/serviceaccounts) as **Viewer** and download its JSON key.
+On Linux, start Ollama, copy `.env.example` to `.env`, set `GOOGLE_APPLICATION_CREDENTIALS` and `DRIVE_FOLDER_ID`, then run `bash run.sh drive`. A service account also works if it has Viewer access to the folder.
 
-On macOS, run `bash start-mac.command` and follow the prompts. For manual setup, set the folder ID (after `/folders/`) and JSON path in `.env`.
-
-```dotenv
-DRIVE_FOLDER_ID=your_folder_id
-GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/reader.json
-```
-
-Run `bash run.sh drive` to install dependencies and start the server. Open [DriveMind](http://127.0.0.1:8000) and click **Sync Google Drive**, or use the API below.
-
-To try the [sample files](sample_docs/) without Google credentials, run `bash run.sh samples`.
+Try the bundled files without Drive using `bash run.sh samples` with Ollama running. For a smoke test without models, `bash run.sh demo` returns matching excerpts.
 
 ## API
 
 ```sh
 curl -X POST http://127.0.0.1:8000/sync-drive
-
-curl -X POST http://127.0.0.1:8000/ask \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"How long do I have to request a refund?"}'
+curl http://127.0.0.1:8000/ask -H 'Content-Type: application/json' \
+  -d '{"query":"What is our refund policy?"}'
 ```
 
-Expected response for `Refunds.pdf`, shortened for clarity.
+Example from the initial Nimbus folder, with citations omitted for brevity.
 
 ```json
 {
-  "answer": "You can request a refund within 14 calendar days of delivery.",
-  "sources": ["Refunds.pdf"]
+  "answer": "Customers may request a refund within 14 days of delivery. Items must be unused and in original packaging. Perishable goods and gift cards are not refundable. Approved refunds are paid to the original payment method within 7 working days. Restocking fee: none.",
+  "sources": ["Refund_Policy.pdf"]
 }
 ```
 
-| Sample question | Expected answer | Source |
+| Question | Answer | Source |
 | --- | --- | --- |
-| When will my approved refund arrive? | Within 5 to 7 business days. | Payments.txt |
-| Can I take 3 consecutive days of casual leave during probation? | Yes, with prior written approval from your reporting manager. | Leave.txt |
+| How many earned leaves does an intern get? | 6 | Leave_Policy |
+| What is the hotel limit for grade G7 in a Tier 2 city? | INR 6400 | Travel_Expense_Policy.pdf, p. 1 |
+| When are supplier deliveries? | Every Tuesday and Friday. | Supplier_Email.txt |
+| What is our stock option policy? | I couldn't find enough information in the indexed documents to answer that. | None |
 
-Filter questions by `doc_id` or `file_name`. For larger folders, use `POST /sync-drive?background=true` and poll `GET /sync-status`. See [Swagger UI](http://127.0.0.1:8000/docs) for all endpoints.
+Use `doc_id` or `file_name` to filter an answer. For background sync, call `POST /sync-drive?background=true` and poll `GET /sync-status`. [API docs](http://127.0.0.1:8000/docs)
 
 ## Architecture
 
-**Sync** compares Drive file versions, skips unchanged files and removes deleted ones. It splits text into chunks of up to 1,400 characters with up to 200 characters of overlap, keeping PDF pages separate. Ollama embeds chunks in batches. SQLite stores the text, metadata and vectors so FAISS can rebuild its index on restart.
+- **Sync** walks Drive subfolders, compares file IDs, names and versions, and removes deleted files. Google Docs export as DOCX to preserve tables. PDF pages without text use local OCR. Unreadable files appear in the sync result.
+- **Index** splits text into overlapping passages of up to 1,400 characters, preserving page numbers. Ollama embeds batches with `nomic-embed-text`. SQLite stores text, metadata and vectors. FAISS handles cosine search.
+- **Ask** ranks candidates using semantic similarity and matching terms, narrows table rows and sends the evidence to Llama 3.2. The API checks citations and numeric claims. Changes invalidate the answer cache.
 
-**Ask** embeds the question, retrieves the closest passages and sends them to Llama 3.2. The API checks citation IDs against those passages and clears cached answers whenever the index changes.
+## Nimbus test
+
+Upload only the contents of `drive_upload` to a separate Drive folder. Convert both Word files to native Google Docs. The connector ignores raw DOCX files and skips folders named `Archive` and `Restricted`. This keeps old policies and HR-only records out of the index. It cannot enforce per-user permissions. Run on localhost only.
+
+After the first sync, upload the revised refund PDF as a new version, rename the active SOP and trash the test leave Doc. Sync again. Check that the refund window changes from 14 to 10 days, the SOP citation uses its new name, and the deleted leave entitlement disappears.
 
 ## Tests
 
 ```sh
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
+LIVE_TEST=samples .venv/bin/python -m pytest -q -m live
 ```
 
-The default tests simulate Drive and Ollama. Run `.venv/bin/python -m app.check drive` to check a configured folder with live models.
-
-Keep the server on localhost. It has no user authentication. Scanned PDFs require OCR.
+Keep `.env`, OAuth JSON, tokens and `data/` private. Desktop OAuth tokens live under `~/.config/drivemind`.
+Run `.venv/bin/python -m app.check drive` for the eleven Nimbus queries against an isolated index.

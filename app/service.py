@@ -9,6 +9,7 @@ from app.connectors.drive import Drive, Samples
 from app.embedding.models import UNKNOWN, Offline, Ollama
 from app.processing.text import chunks, extract
 from app.search.index import normalize
+from app.search.relevance import rerank
 from app.storage import Store
 
 
@@ -19,7 +20,7 @@ class Knowledge:
         self.source = source or (Drive(cfg) if cfg.mode == "drive" else Samples(cfg.samples))
         self.models = models or (Offline() if self.offline else Ollama(cfg))
         # Scope storage to the folder, processing version, embedding model and credentials path.
-        scope = (cfg.mode, cfg.folder, cfg.key, cfg.embed, "chunks-v1")
+        scope = (cfg.mode, cfg.folder, cfg.key, cfg.embed, "chunks-v2")
         tag = hashlib.sha256(repr(scope).encode()).hexdigest()[:20]
         self.store = Store(cfg.data / f"{cfg.mode}-{tag}.sqlite3", self.offline)
         self.index = self.store.load()
@@ -132,8 +133,14 @@ class Knowledge:
                 return self.cache[key] | {"cached": True}
         vector = self.models.embed([question], query=True)[0]
         hits = index.search(
-            vector, k, 0.12 if self.offline else self.cfg.threshold, doc_id, file_name
+            vector,
+            k if self.offline else max(20, k),
+            0.12 if self.offline else max(0, self.cfg.threshold - 0.09),
+            doc_id,
+            file_name,
         )
+        if not self.offline:
+            hits = rerank(question, hits, k, self.cfg.threshold)
         answer, evidence = self.models.answer(question, hits) if hits else (UNKNOWN, [])
         result = {
             "answer": answer,

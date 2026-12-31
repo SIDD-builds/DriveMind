@@ -10,7 +10,7 @@ services:
       OLLAMA_URL: http://host.docker.internal:11434
       CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
       EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
-      MIN_SIMILARITY: ${MIN_SIMILARITY:-0.45}
+      MIN_SIMILARITY: ${MIN_SIMILARITY:-0.60}
     volumes:
       - knowledge:/srv/data
       - type: bind

@@ -112,6 +112,11 @@ async function init() {
   await refresh()
   const health = await api('/health')
   mode = health.mode
+  if (mode === 'drive') {
+    const examples = el('examples').children
+    examples[1].textContent = 'What are our company policies on compliance?'
+    examples[2].textContent = 'How many earned leaves does an intern get?'
+  }
   el('mode').textContent = {demo:'Offline demo',samples:'Samples · Ollama',drive:'Drive · Ollama'}[mode]
   el('syncText').textContent = mode === 'drive' ? 'Sync Google Drive' : 'Sync samples'
   if (mode === 'demo') el('intro').textContent = 'Offline preview uses keyword matches and shows original excerpts. No AI model is running.'

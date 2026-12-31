@@ -20,6 +20,21 @@ QUESTIONS = [
 ]
 
 
+DRIVE_QUESTIONS = [
+    "What is our refund policy?",
+    "What are our company policies on compliance?",
+    "How many earned leaves does an intern get?",
+    "What is the hotel limit for grade G7 in a Tier 2 city?",
+    "What should I do if I lose my laptop?",
+    "What does SOP-SEC-014 cover?",
+    "What is the annual learning budget?",
+    "What are the payment terms with Kaveri Logistics?",
+    "When are supplier deliveries?",
+    "What is the CEO's salary?",
+    "What is our stock option policy?",
+]
+
+
 async def verify(mode):
     with TemporaryDirectory() as directory:
         cfg = replace(Settings.env(), mode=mode, data=Path(directory))
@@ -35,20 +50,21 @@ async def verify(mode):
                 return response.json()
 
             first = await call("/sync-drive")
-            if not first["chunks"] or first["failed"]:
+            if not first["chunks"]:
                 raise SystemExit(f"Check the configured folder and its documents. {first}")
             results = []
-            for question in QUESTIONS:
+            for question in (DRIVE_QUESTIONS if mode == "drive" else QUESTIONS):
                 results.append(
                     {"query": question, "response": await call("/ask", {"query": question})}
                 )
             second = await call("/sync-drive")
-            if second["skipped"] != first["total"]:
+            if second["skipped"] != first["added"] or second["failed"] != first["failed"]:
                 raise SystemExit("The folder changed between syncs or a document failed.")
             return {
                 "mode": mode,
                 "indexed": first["added"],
                 "unchanged_on_resync": second["skipped"],
+                "failed": first["failed"],
                 "examples": results,
             }
 

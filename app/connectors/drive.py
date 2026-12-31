@@ -16,6 +16,8 @@ from app.connectors.oauth import SCOPE, credential_type, desktop_credentials
 PDF = "application/pdf"
 DOC = "application/vnd.google-apps.document"
 TXT = "text/plain"
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+EXCLUDED_FOLDERS = {"archive", "restricted"}
 FOLDER = "application/vnd.google-apps.folder"
 SUPPORTED = {PDF, DOC, TXT}
 BASE = "https://www.googleapis.com/drive/v3/files"
@@ -106,10 +108,12 @@ class Drive:
     def list(self):
         root = self.settings.folder
         info = self._get(
-            "/" + root, {"fields": "mimeType,trashed,driveId", "supportsAllDrives": "true"}
+            "/" + root, {"fields": "name,mimeType,trashed,driveId", "supportsAllDrives": "true"}
         )
         if info.get("trashed") or info.get("mimeType") != FOLDER:
             raise AppError("Configured Drive item must be an accessible, active folder.", 422)
+        if info.get("name", "").strip().casefold() in EXCLUDED_FOLDERS:
+            raise AppError("This folder is excluded from indexing.", 403)
         todo = deque([root])
         visited = set()
         files = {}
@@ -137,7 +141,8 @@ class Drive:
                 for row in result["files"]:
                     mime = row["mimeType"]
                     if mime == FOLDER:
-                        todo.append(row["id"])
+                        if row["name"].strip().casefold() not in EXCLUDED_FOLDERS:
+                            todo.append(row["id"])
                     elif mime in SUPPORTED:
                         version = str(row.get("version") or row.get("modifiedTime") or "")
                         if not version:
@@ -150,7 +155,7 @@ class Drive:
 
     def read(self, file):
         if file.mime == DOC:
-            return self._get(f"/{file.id}/export", {"mimeType": TXT}, binary=True)
+            return self._get(f"/{file.id}/export", {"mimeType": DOCX}, binary=True)
         return self._get(f"/{file.id}", {"alt": "media", "supportsAllDrives": "true"}, binary=True)
 
 

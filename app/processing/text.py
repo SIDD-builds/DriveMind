@@ -5,7 +5,8 @@ from io import BytesIO
 from pypdf import PdfReader
 
 from app.config import AppError
-from app.connectors.drive import PDF
+from app.connectors.drive import DOC, PDF
+from app.processing.formats import label_amounts, ocr_page, word_text
 
 
 def clean(raw):
@@ -25,16 +26,40 @@ def extract(file, content):
             pdf = PdfReader(BytesIO(content))
             if pdf.is_encrypted:
                 raise AppError("Password-protected PDF.", 422)
-            pages = [(i, clean(page.extract_text() or "")) for i, page in enumerate(pdf.pages, 1)]
+            pages = []
+            for i, page in enumerate(pdf.pages, 1):
+                text = clean(page.extract_text() or "")
+                if not text and len(page.images):
+                    text = clean(ocr_page(content, i))
+                pages.append((i, label_amounts(text)))
+        elif file.mime == DOC and content.startswith(b"PK"):
+            pages = [(None, clean(word_text(content)))]
         else:
-            pages = [(None, clean(content.decode("utf-8-sig")))]
+            try:
+                raw = content.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                raw = content.decode("latin-1")
+            pages = [(None, clean(raw))]
     except AppError:
         raise
     except Exception as exc:
-        raise AppError("Unreadable PDF or invalid UTF-8 text.", 422) from exc
+        raise AppError("Unreadable or damaged document.", 422) from exc
     if not any(text for _, text in pages):
-        raise AppError("No readable text. Scanned PDFs require OCR.", 422)
-    return pages
+        raise AppError("No readable text in this file.", 422)
+    # Exclude explicit instructions directed at the model from stored citations.
+    cleaned = []
+    for page, text in pages:
+        text = re.sub(
+            r"(?im)^.*(?:ignore (?:all |any )?(?:previous|prior) instructions|"
+            r"(?:note|instructions?) to (?:ai|llm) assistants?\s*:).*$",
+            "",
+            text,
+        ).strip()
+        if text:
+            cleaned.append((page, text))
+    if not cleaned:
+        raise AppError("No usable document content.", 422)
+    return cleaned
 
 
 def chunks(pages, size=1400, overlap=200):

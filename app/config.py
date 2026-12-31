@@ -24,7 +24,7 @@ class Settings:
     ollama: str = "http://127.0.0.1:11434"
     embed: str = "nomic-embed-text"
     chat: str = "llama3.2:3b"
-    threshold: float = 0.45
+    threshold: float = 0.60
     data: Path = ROOT / "data"
     samples: Path = ROOT / "sample_docs"
 
@@ -47,6 +47,6 @@ class Settings:
             ollama=get("OLLAMA_URL", cls.ollama).rstrip("/"),
             embed=get("EMBED_MODEL", cls.embed),
             chat=get("CHAT_MODEL", cls.chat),
-            threshold=float(get("MIN_SIMILARITY", "0.45")),
+            threshold=float(get("MIN_SIMILARITY", str(cls.threshold))),
             data=Path(get("DATA_DIR", str(cls.data))).expanduser(),
         )

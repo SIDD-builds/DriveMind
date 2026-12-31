@@ -66,7 +66,11 @@ def desktop_credentials(info, *, interactive):
             except RefreshError:
                 pass
             else:
-                save_token(path, creds.to_json())
+                # A read-only token mount can still refresh credentials in memory.
+                try:
+                    save_token(path, creds.to_json())
+                except PermissionError:
+                    pass
                 return creds
     if not interactive:
         raise AppError("Google sign-in required. Run bash run.sh drive from your terminal.")
