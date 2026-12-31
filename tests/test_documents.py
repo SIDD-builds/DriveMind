@@ -97,3 +97,41 @@ def test_same_id_edit_rename_delete_and_cache(tmp_path):
     assert not k.ask("vacation", 1)["sources"]
     k.reserve()
     assert k.run()["skipped"] == 2
+
+
+def test_switch_isolated_folder_and_reject_invalid_links(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.api.main import create_app
+    from app.embedding.models import Offline
+
+    class Source:
+        def __init__(self, name):
+            self.name = name
+
+        def list(self):
+            if self.name == "denied":
+                raise AppError("Access denied", 403)
+            return [File(self.name, self.name, TXT, "1")]
+
+        def read(self, file):
+            return b"Office policy."
+
+    def factory(cfg):
+        return Knowledge(cfg, Source(cfg.folder), Offline())
+
+    monkeypatch.setattr("app.api.main.Knowledge", factory)
+    client = TestClient(create_app(factory(Settings(folder="first", data=tmp_path))))
+    assert client.post("/sync-drive").status_code == 200
+
+    def switch(folder):
+        return client.post(
+            "/sync-drive",
+            json={"folder_url": "https://drive.google.com/drive/u/1/folders/" + folder},
+        )
+
+    assert switch("second?usp=sharing").status_code == 200
+    assert [x["doc_id"] for x in client.get("/documents").json()] == ["second"]
+    assert switch("denied").status_code == 403
+    assert client.get("/documents").json()[0]["doc_id"] == "second"
+    assert client.post("/sync-drive", json={"folder_url": "https://example.com"}).status_code == 422

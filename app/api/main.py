@@ -1,4 +1,7 @@
+import re
+from dataclasses import replace
 from pathlib import Path
+from threading import Lock
 from typing import Annotated
 
 from fastapi import BackgroundTasks, FastAPI, Query, Request
@@ -10,6 +13,16 @@ from app.config import AppError, Settings
 from app.service import Knowledge
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
+
+
+class FolderSelection(BaseModel):
+    folder_url: str = Field(
+        max_length=2048,
+        pattern=(
+            r"^https://drive\.google\.com/(?:drive/(?:u/[0-9]+/)?)?folders/"
+            r"[A-Za-z0-9_-]+/?(?:[?#][^\s]*)?$"
+        ),
+    )
 
 
 class Ask(BaseModel):
@@ -41,6 +54,7 @@ class Answer(BaseModel):
 
 def create_app(service=None):
     svc = service or Knowledge(Settings.env())
+    selection_lock = Lock()
     api = FastAPI(
         title="DriveMind",
         version="1.0.0",
@@ -68,6 +82,7 @@ def create_app(service=None):
             "status": "ok" if ok else "needs_setup",
             "mode": cfg.mode,
             "source_configured": ready,
+            "folder_id": cfg.folder if cfg.mode == "drive" else None,
             "ollama": models,
             "search": "lexical demo" if svc.offline else "FAISS",
         }
@@ -90,13 +105,32 @@ def create_app(service=None):
         tasks: BackgroundTasks,
         background: Annotated[bool, Query(description="Poll /sync-status for progress")] = False,
         force: bool = False,
+        selection: FolderSelection | None = None,
     ):
         """Reconcile one configured folder. Force reprocesses unchanged files too."""
-        job = svc.reserve()
-        if background:
-            tasks.add_task(svc.run, force, True)
-            return JSONResponse(job, status_code=202)
-        return svc.run(force)
+        nonlocal svc
+        if not selection_lock.acquire(blocking=False):
+            raise AppError("A sync is already running.", 409)
+        try:
+            target = svc
+            if selection:
+                if svc.cfg.mode != "drive":
+                    raise AppError("Folder selection requires Drive mode.", 422)
+                folder = re.split(r"[?#]", selection.folder_url)[0].rstrip("/").split("/")[-1]
+                if folder != svc.cfg.folder:
+                    if svc.status().get("status") == "running":
+                        raise AppError("A sync is already running.", 409)
+                    target = Knowledge(replace(svc.cfg, folder=folder))
+            job = target.reserve()
+            if background and target is svc:
+                tasks.add_task(target.run, force, True)
+                return JSONResponse(job, status_code=202)
+            # Publish a new folder only after its complete inventory is reconciled.
+            result = target.run(force)
+            svc = target
+            return result
+        finally:
+            selection_lock.release()
 
     @api.get("/sync-status")
     def status():

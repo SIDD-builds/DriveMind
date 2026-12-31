@@ -45,7 +45,14 @@ async function sync(resume=false) {
   reset()
   try {
     el('progress').textContent = 'Checking files…'
-    if (!resume) await api('/sync-drive?background=true', {method:'POST'})
+    if (!resume) {
+      const link = el('folderLink').value.trim()
+      if (mode === 'drive' && link) {
+        await api('/sync-drive', {method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({folder_url:link})})
+        selected = ''
+      } else await api('/sync-drive?background=true', {method:'POST'})
+    }
     for (;;) {
       const s = await api('/sync-status')
       if (s.status === 'failed') throw new Error(s.error)
@@ -77,7 +84,7 @@ for (const button of el('examples').children) {
 el('form').onsubmit = async e => {
   e.preventDefault()
   const query = el('q').value.trim()
-  if (!query) return
+  if (!query || el('sync').disabled) return
   const id = ++requestId
   el('ask').disabled = true
   el('result').hidden = true
@@ -113,6 +120,8 @@ async function init() {
   const health = await api('/health')
   mode = health.mode
   if (mode === 'drive') {
+    el('folderLabel').hidden = false
+    if (health.folder_id) el('folderLink').value = 'https://drive.google.com/drive/folders/'+health.folder_id
     const examples = el('examples').children
     examples[1].textContent = 'What are our company policies on compliance?'
     examples[2].textContent = 'How many earned leaves does an intern get?'

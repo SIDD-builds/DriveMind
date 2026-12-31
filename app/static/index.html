@@ -15,6 +15,9 @@
 <div class="layout">
 <aside>
   <div class="row"><h2>Documents</h2><span id="count"></span></div>
+  <label id="folderLabel" hidden>Google Drive folder link
+    <input id="folderLink" type="url" placeholder="Paste a Drive folder link">
+  </label>
   <button class="sync" id="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg><span id="syncText">Sync documents</span></button>
   <div id="progress" role="status"></div>
   <nav id="files" aria-label="Filter documents"></nav>

@@ -12,7 +12,7 @@ ollama pull llama3.2:3b
 bash start-mac.command
 ```
 
-On macOS, follow the prompts for the JSON and folder link. Sign in, open [DriveMind](http://127.0.0.1:8000) and click **Sync Google Drive**. Google requests read access to all Drive files. The connector only scans the selected folder tree.
+On macOS, follow the prompts for the JSON and folder link. Sign in, open [DriveMind](http://127.0.0.1:8000) and click **Sync Google Drive**. To switch folders for this session, paste its link in the sidebar and sync again. The API accepts an optional JSON body with a `folder_url` field on `POST /sync-drive`. Restarting restores the folder configured in `.env`. Google requests read access to all Drive files. The connector only scans the selected folder tree.
 
 On Linux, start Ollama, copy `.env.example` to `.env`, set `GOOGLE_APPLICATION_CREDENTIALS` and `DRIVE_FOLDER_ID`, then run `bash run.sh drive`. A service account also works if it has Viewer access to the folder.
 
